@@ -6,7 +6,7 @@ class RobotArm:
     self.m1 = 2 #kg
     self.m2 = 5
     self.damping = 10
-    self.k1 = 100
+    self.k1 = 100 
     self.k2 = 10
     self.q1bar = pi/6
     self.q2bar = pi/12
