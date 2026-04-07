@@ -1,5 +1,6 @@
 import numpy as np
 from math import sin, cos
+from minv_cart import Minv_cart
 
 
 def numerical_check(bolddotx, tol):
@@ -8,51 +9,103 @@ def numerical_check(bolddotx, tol):
     return bolddotx
 
 
-def cartPendulum(x, robot):
+def cartPendulum(x, robot, K=None):
     """
     bolddotx : state derivative [dq1, dq2, ddq1, ddq2]
     """
     m1 = robot.m1
     m2 = robot.m2
     grav = robot.grav
-    Iz1 = robot.Iz1
-    Iz2 = robot.Iz2
+    Iz1 = robot.iz1
+    Iz2 = robot.iz2
     k1 = robot.k1
     k2 = robot.k2
-    q1bar = robot.q1bar
-    q2bar = robot.q2bar
     a1 = robot.a1
-    #a2 = robot.a2
+    a2 = robot.a2
     ell1 = robot.ell1
     ell2 = robot.ell2
-    damping = robot.damping
+    damping = robot.damp
     tol = robot.tol
+    xbar = robot.xbar = 0 
+    theta1bar = robot.theta1bar = 0
+    theta2bar = robot.theta2bar = 0 
 
     q1 = x[0]
     q2 = x[1]
-    dq1 = x[2]
-    dq2 = x[3]
+    q3 = x[2]
+    dq1 = x[3]
+    dq2 = x[4]
+    dq3 = x[5]
+    # unpack state
 
     bolddotx = np.zeros_like(x)
 
     bolddotx[0] = dq1
     bolddotx[1] = dq2
+    bolddotx[2] = dq3
 
-    # coriolis matrix
-    C_mat = -m2 * a1 * ell2 * sin(q2) * np.array([
-        [ dq2,       dq1 + dq2],
-        [-dq1,       0        ]
+    s1  = np.sin(q2)
+    s12 = np.sin(q2 + q3)
+    s2  = np.sin(q3)
+
+    dq = np.array([dq1, dq2, dq3])
+
+    Cqdot = np.array([
+        -(m1*ell1 + m2*a1)*s1 * dq2**2
+        - m2*ell2*s12 * (dq2 + dq3)**2,
+
+        (m1*ell1 + m2*a1)*s1 * dq1*dq2
+        + m2*ell2*s12 * dq1*(dq2 + dq3)
+        - m2*a1*ell2*s2 * dq3*(2*dq2 + dq3),
+
+        m2*ell2*s12 * dq1*(dq2 + dq3)
+        + m2*a1*ell2*s2 * dq2**2
+    ])            
+
+    C = Cqdot @ dq    
+
+    # spring forces
+    Fs = np.array([
+        k1 * (q1 - xbar),
+        k2 * (q2 - theta1bar),
+        k2 * (q3 - theta2bar)
     ])
-    dq_vec = np.array([dq1, dq2])
-    C = C_mat @ dq_vec                     
 
-    gravVec = np.array([[0],[(.5*m1+m2)*L1*g*sin(theta1)],[.5*m2*L2*g*sin(theta2)]])
+    # damping forces
+    Fd = np.array([
+        damping * dq1,
+        damping * dq2,
+        damping * dq3
+    ])
 
-    Minv = Minv_twolinkrobot(x[0:2], m1, m2, Iz1, Iz2, a1, ell1, ell2)
+    # gravity forces
+    # G = grav * np.array([ 
+    #     0,
+    #     (.5*m1 + m2)*ell1 * robot.grav * sin(q2),
+    #     .5*m2 * ell2 * robot.grav *sin(q3)
+    # ])    
+
+    G = np.array([
+        0.0,
+        (m1*ell1 + m2*a1) * grav * sin(q2) + m2*ell2 * grav * sin(q2 + q3),
+        m2 * ell2 * grav * sin(q2 + q3)    # Bug fix: was robot.grav * robot.grav
+    ])
+
+    x_ref = np.array([xbar, theta1bar, theta2bar, 0.0, 0.0, 0.0])
+    if K is not None:
+        K = np.atleast_1d(K).flatten()
+        u = float(-K @ (x - x_ref))
+    else:
+        u = 0.0
+ 
+    # Control enters only the cart generalised coordinate (input matrix B)
+    tau = np.array([u, 0.0, 0.0])
+
+    Minv = Minv_cart(x[0:3], robot)
 
     # accelerations
-    ddotq = Minv @ (-C - Fs - Fd - G)
-    bolddotx[2:4] = ddotq
+    ddotq = Minv @ (-Cqdot - Fs - Fd - G + tau)
+    bolddotx[3:6] = ddotq
 
     # prevent blow-up
     bolddotx = numerical_check(bolddotx, tol)

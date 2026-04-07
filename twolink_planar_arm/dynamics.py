@@ -40,10 +40,12 @@ def f_twolinkrobot_springdampgrav(x, robot):
     bolddotx[1] = dq2
 
     # coriolis matrix
-    C_mat = -m2 * a1 * ell2 * sin(q2) * np.array([
-        [ dq2,       dq1 + dq2],
-        [-dq1,       0        ]
+    C_mat = -m2 * a1 * ell2 * sin(q2) * \
+    np.array([
+        [ dq2, dq1 + dq2],
+        [-dq1, 0]
     ])
+
     dq_vec = np.array([dq1, dq2])
     C = C_mat @ dq_vec                     
 
