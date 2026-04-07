@@ -41,8 +41,6 @@ def Rz(theta):
                      [s,  c, 0],
                      [0,  0, 1]])
     
-
-
 def get_cart_joints(x, a1):
     theta1  = x[1]
     cart_x  = x[0]
@@ -81,112 +79,6 @@ def fwd_kinematics(x_cart, theta1, a1):
     return cart_top, joint1, ee          
 
 
-# def animate_robot(traj, robot, speedup=100, save_gif=False):
-#     a1, a2 = robot.a1, robot.a2
-#     #w1, w2 = robot.w1, robot.w2 # our cart robot has no w's
-#     maxcoord = (a1 + a2) * 1.2
-#     cart_w, cart_h= .5, .2
-
-#     fig, ax = plt.subplots(figsize=(6, 6))
-#     ax.set_xlim(-1*maxcoord, 1*maxcoord)
-#     ax.set_ylim(-maxcoord, maxcoord)
-#     ax.set_aspect('equal')
-#     ax.grid(True)
-#     ax.set_title('Cart Robot')
-#     ax.set_xlabel('E1')
-#     ax.set_ylabel('E2')
-
-#     ax.axhline(0, color='k', linewidth=0.5)
-#     ax.axvline(0, color='k', linewidth=0.5)
-#     ax.annotate('', xy=(0.5, 0), xytext=(0, 0),
-#                 arrowprops=dict(arrowstyle='->', color='red', lw=2))
-#     ax.annotate('', xy=(0, 0.5), xytext=(0, 0),
-#                 arrowprops=dict(arrowstyle='->', color='green', lw=2))
-    
-#     cart = plt.Polygon(np.zeros((4, 2)), closed=True,
-#                              facecolor='red', edgecolor='black', alpha=0.85)
-    
-#     bar1_patch = plt.Polygon(np.zeros((4, 2)), closed=True,
-#                              facecolor='green', edgecolor='black', alpha=0.05)
-#     bar2_patch = plt.Polygon(np.zeros((4, 2)), closed=True,
-#                              facecolor='green', edgecolor='black', alpha=0.05)
-#     joint0_dot, = ax.plot([], [], 'ko', markersize=8, zorder=5)
-#     joint1_dot, = ax.plot([], [], 'ko', markersize=8, zorder=5)
-#     joint2_dot, = ax.plot([], [], 'ko', markersize=6, zorder=5)
-#     ax.add_patch(cart)
-#     ax.add_patch(bar1_patch)
-#     ax.add_patch(bar2_patch)
-
-#     indices = np.arange(0, traj.shape[1], speedup)
-
-#     def update(frame_idx):
-#         i = indices[frame_idx]
-#         x_cart = traj[0, i]
-#         theta1 = traj[1, i]
-#         theta2 = traj[2, i]
-#         theta12 = theta1 + theta2
-
-#         cart.set_xy([[x_cart-.25, .2],[x_cart+.25, .2],
-#                     [x_cart+.25,-.2],[x_cart-.25,-.2]])
-
-#         joint_pos = get_cart_joints(traj[0:3, i], a1)
-#         origin1   = joint_pos[:, 0]
-#         origin2   = joint_pos[:, 1]
-
-#         corners1 = get_bar_corners(Rz(theta1),  origin1, a1, 0.05)
-#         corners2 = get_bar_corners(Rz(theta12), origin2, a2, 0.05)
-#         bar1_patch.set_xy(corners1.T)
-#         bar2_patch.set_xy(corners2.T)
-
-#         ee = origin2[:2] + a2 * np.array([np.cos(theta12), np.sin(theta12)])
-
-#         joint0_dot.set_data([origin1[0]], [origin1[1]])
-#         joint1_dot.set_data([origin2[0]], [origin2[1]])
-#         joint2_dot.set_data([ee[0]],      [ee[1]])
-
-#         return cart, bar1_patch, bar2_patch, joint0_dot, joint1_dot, joint2_dot
-
-#     ani = animation.FuncAnimation(
-#         fig, 
-#         update,
-#         frames=len(indices),
-#         interval=20,      
-#         blit=True
-#     )
-
-#     if save_gif:
-#         ani.save('cart.gif', writer='pillow', fps=50)
-
-#     print("SAVED")
-
-#     plt.tight_layout()
-#     plt.show()
-#     return ani
-
-# def main():
-#   robot = RobotCart()
-#   sim   = Simulation()
-#   traj  = sim.run(robot, pi/12, pi/6)
-
-#   print(f"Trajectory shape: {traj.shape}")
-#   print(f"Final state: q1={traj[0,-1]:.4f}, q2={traj[1,-1]:.4f}, "
-#         f"q3={traj[2,-1]:.4f}, dq1={traj[3,-1]:.4f} "
-#         f"dq2={traj[4,-1]:.4f}, dq3={traj[5,-1]:.4f}")
-
-#   animate_robot(traj, robot, speedup=100, save_gif=False) # Will just go forever
-#   print("DONE")
-#   return 0
-
-
-
-# if __name__ == "__main__":
-#     main()
-    
-
-    # ---------------------------------------------------------------------------
-# Animation
-# ---------------------------------------------------------------------------
- 
 def animate_robot(traj, robot, speedup=5, save_gif=False):
     a1 = robot.a1
     maxcoord = (a1) * 1.5
@@ -290,10 +182,6 @@ def animate_robot(traj, robot, speedup=5, save_gif=False):
     return ani
  
  
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
- 
 def main():
     robot = RobotCart()
  
@@ -304,17 +192,17 @@ def main():
     sim = Simulation(tmax=10.0, dt=0.001)
  
     # Small perturbation from upright (theta1=0, theta2=0 = upright in our convention)
-    theta1_0 = pi/3   # ~8.6 deg tilt
+    theta1_0 = pi   # ~8.6 deg tilt
     x0 = np.array([0.0, theta1_0, 0.0, 0.0])
  
-    print(f"Running simulation for {sim.tmax}s with LQR control…")
+    print(f"Running simulation for {sim.tmax}s with LQR control")
     traj = sim.run(robot, x0, K=K)
  
     print(f"Trajectory shape: {traj.shape}")
     print(f"Final state: x={traj[0,-1]:.4f}, θ1={np.degrees(traj[1,-1]):.2f}°, "
           f"θ2={np.degrees(traj[2,-1]):.2f}°")
  
-    animate_robot(traj, robot, speedup=5, save_gif=False)
+    animate_robot(traj, robot, speedup=25, save_gif=False)
     print("DONE")
  
  

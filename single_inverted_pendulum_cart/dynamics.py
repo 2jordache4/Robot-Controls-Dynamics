@@ -11,7 +11,7 @@ def numerical_check(bolddotx, tol):
 
 def cartPendulum(x, robot, K=None):
     """
-    bolddotx : state derivative [dq1, dq2, ddq1, ddq2]
+    xdot : state derivative [q, theta, qdot, thetadot]
     """
     m1 = robot.m1
     grav = robot.grav
@@ -66,7 +66,7 @@ def cartPendulum(x, robot, K=None):
 
     # accelerations
     ddotq = Minv @ (-C - Fs - Fd - G + tau)
-    # bolddotx[3:6] = ddotq
+
     xdot[2:4] = ddotq
 
     # prevent blow-up
